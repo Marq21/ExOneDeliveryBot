@@ -2,6 +2,7 @@ import logging
 from datetime import datetime
 import pytz
 from src.utils.config_loader import ConfigLoader
+from src.utils.blackout import is_blackout_active
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,12 @@ def is_session_allowed_to_proceed(session_start_timestamp: int | None = None) ->
     """
     moscow_tz = pytz.timezone('Europe/Moscow')
     now = datetime.now(moscow_tz)
+    
+    #Праздничное окно перекрывает расписание
+    if is_blackout_active(now):
+        logger.info("Blackout period active — code acceptance disabled")
+        return False
+    
     current_weekday = now.weekday()
     current_hour = now.hour
     current_minute = now.minute

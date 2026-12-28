@@ -20,6 +20,7 @@ from src.utils.keyboard_utils import (
     get_office_keyboard,
     # get_ozon_pvz_keyboard,
 )
+from src.utils.blackout import get_blackout_message
 
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,11 @@ async def start_send_code(message: types.Message, state: FSMContext):
 
     # --- Проверка расписания приёма кодов ---
     if not is_session_allowed_to_proceed():
+        blackout_message = get_blackout_message()
+        if blackout_message is not None:
+            await message.answer(blackout_message, parse_mode="HTML")
+            return
+
         # Форматируем и отправляем подробное расписание
         schedule_message = format_working_hours_message()
         await message.answer(
@@ -328,6 +334,7 @@ async def process_office_choice(query: types.CallbackQuery, state: FSMContext):
         f"in CHOOSING_OFFICE for user {user_id}"
     )
 
+
 async def process_name_input(message: types.Message, state: FSMContext):
     """Обработка ввода ФИО (только для OZON)."""
     name = message.text.strip()
@@ -350,7 +357,10 @@ async def process_phone_input(message: types.Message, state: FSMContext):
     data = await state.get_data()
     session_start = data.get("session_start_timestamp")
     if not is_session_allowed_to_proceed(session_start):
-        await message.answer("🕗 Время на завершение заказа истекло.")
+        await message.answer(
+            get_blackout_message() or "🕗 Время на завершение заказа истекло.",
+            parse_mode="HTML",
+        )
         await state.finish()
         return
     await process_final_order_data(message, state)
