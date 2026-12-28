@@ -25,5 +25,5 @@ def test_grace_period_logic_with_mock_config(monkeypatch):
     MOSCOW_TZ = pytz.timezone('Europe/Moscow')
 
     late_start = int(MOSCOW_TZ.localize(datetime(2024, 1, 1, 16, 5)).timestamp())
-    with freeze_time("2024-01-01 16:10:00", tz_offset=3):
+    with freeze_time("2024-01-01 13:10:00"):
         assert is_session_allowed_to_proceed(late_start) is False

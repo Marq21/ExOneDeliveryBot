@@ -61,5 +61,15 @@ def test_schedule_works_without_blackout(monkeypatch):
     monkeypatch.setattr(
         schedule.ConfigLoader, "get_config", lambda: {"working_hours": {"monday": 16}}
     )
-    with freeze_time("2026-12-28 12:00:00", tz_offset=3):  # понедельник, 12:00 МСК
+    # 09:00 UTC == 12:00 MSK, понедельник 28.12.2026, до закрытия в 16:00.
+    # Без tz_offset: pytz сам конвертирует UTC→MSK, двойного сдвига нет.
+    with freeze_time("2026-12-28 09:00:00"):
         assert is_session_allowed_to_proceed() is True
+
+def test_schedule_closed_after_limit(monkeypatch):
+    monkeypatch.setattr(schedule, "is_blackout_active", lambda now=None: False)
+    monkeypatch.setattr(
+        schedule.ConfigLoader, "get_config", lambda: {"working_hours": {"monday": 16}}
+    )
+    with freeze_time("2026-12-28 13:00:00"):  # 16:00 MSK — ровно закрытие
+        assert is_session_allowed_to_proceed() is False
